@@ -1,37 +1,56 @@
-# Telco Customer Churn Prediction Model
+# ChurnGuard: Telco Subscriber Churn & Retention ROI Engine
 
-This repository contains a complete machine learning project focused on predicting customer churn for a telecommunications company.
+[![ChurnGuard CI Pipeline](https://github.com/mickeywmoore/customer-churn-prediction-model/actions/workflows/ci.yml/badge.svg)](https://github.com/mickeywmoore/customer-churn-prediction-model/actions/workflows/ci.yml)
 
-## Project Overview
+A modular Python CLI and leakage-safe machine learning pipeline for telecommunications subscriber churn classification, probability threshold optimization, and expected campaign ROI simulation.
 
-The primary goal of this project is to build a model that can accurately predict whether a customer will "churn" (leave the company) or not. By identifying at-risk customers, a business can proactively offer them incentives and retention campaigns, which is significantly more cost-effective than acquiring new customers.
+---
 
-This project demonstrates an end-to-end data science workflow, from data cleaning and pre-processing to model training and, most importantly, translating technical results into a clear, non-technical summary for business stakeholders.
+## Engineering Architecture
 
-## The Final Result
+1. **Schema Sanitization & Cohort Ingestion (`src/churnguard/data.py`)**
+   * Ingests raw Telco CSV exports (coercing malformed whitespace `TotalCharges` entries and stripping PII/identifiers) or generates deterministic subscriber cohorts modeled on empirical hazard dynamics.
+2. **Leakage-Free Preprocessing & Model Benchmarking (`src/churnguard/modeling.py`)**
+   * Encapsulates `StandardScaler` and `OneHotEncoder(handle_unknown="ignore")` inside Scikit-learn `ColumnTransformer` + `Pipeline` graphs fit strictly on stratified training folds.
+   * Benchmarks class-balanced `LogisticRegression` against `HistGradientBoostingClassifier` (`gbdt`).
+3. **Expected Retention ROI Threshold Sweep (`find_roi_optimal_threshold`)**
+   * Sweeps decision cutoffs ($p \in [0.20, 0.80]$) against retention campaign economics (saved LTV, outreach cost, and conversion rate) rather than relying on naive $0.50$ accuracy.
+4. **CLI Runner & Artifact Serialization (`src/churnguard/cli.py`)**
+   * Exports JSON evaluation telemetry and serializes the highest-ROI `Pipeline` via `joblib`.
 
-The machine learning model (a Logistic Regression) achieved a solid **78.75% accuracy** on the unseen test data.
+---
 
-This means the model can correctly identify whether a customer will stay or leave approximately 79 out of 100 times.
+## Repository Structure
 
-### Non-Technical Summary for Stakeholders
+```text
+customer-churn-prediction-model/
+├── .github/workflows/ci.yml  # Automated Python 3.11 & 3.12 CI test matrix
+├── pyproject.toml
+├── README.md
+├── src/churnguard/
+│   ├── __init__.py
+│   ├── cli.py                # CLI entry point (churnguard evaluate)
+│   ├── data.py               # CSV sanitization & synthetic cohort generator
+│   └── modeling.py           # ColumnTransformer pipelines & ROI threshold optimizer
+└── tests/
+    └── test_churnguard.py    # Unit & end-to-end CLI integration tests
+```
 
-> "Our new customer churn model is a strong first step, correctly identifying the difference between a 'loyal' and 'at-risk' customer about 79% of the time. In simple terms, for every 100 customers we analyze, the model will accurately predict whether they are going to leave or stay for roughly 79 of them. This provides a solid, reliable foundation for us to start identifying at-risk customers and targeting them with retention campaigns *before* they decide to leave."
+---
 
-## Skills Demonstrated
+## Quickstart
 
-This project showcases a "synergy" of technical and analytical skills:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
 
-* **Python:** The core language used for the project.
-* **Pandas:** Used for loading, cleaning, and pre-processing the raw data.
-* **Scikit-learn:** Used for data scaling, splitting the data, and building the `LogisticRegression` model.
-* **Machine Learning:** Supervised learning (classification), model evaluation, and best practices.
-* **Prompt Engineering:** Using generative AI as an expert partner to analyze technical results and generate the non-technical summary for business stakeholders.
+# Benchmark Logistic Regression vs. Gradient Boosted Trees and serialize winning pipeline
+churnguard evaluate --subscribers 3000 --model compare --output-json artifacts/metrics.json --save-model artifacts/winner.joblib
 
-## How to Use
+# Run external Telco CSV dataset
+churnguard evaluate --csv path/to/telco_churn.csv --model compare
 
-To see the complete, step-by-step process, you can view the Jupyter Notebook:
-
-* **`Telco_Customer_Churn_Prediction.ipynb`**
-
-The notebook is fully documented with markdown text explaining each step, from loading the data (Step 1) to the final model evaluation (Step 4) and the non-technical conclusion (Step 5).
+# Execute automated test suite
+python -m unittest discover -s tests -v
+```
