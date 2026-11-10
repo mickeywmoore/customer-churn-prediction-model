@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "churnguard"
+version = "2.0.0"
+description = "Production Telco subscriber churn classification, threshold optimization, and retention ROI simulation CLI."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Mickey Moore" }]
+dependencies = [
+    "joblib>=1.3.0",
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "scikit-learn>=1.3.0",
+]
+
+[project.scripts]
+churnguard = "churnguard.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
