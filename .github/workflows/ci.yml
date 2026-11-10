@@ -1,0 +1,37 @@
+name: ChurnGuard CI Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run unit & CLI integration tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Smoke-test CLI benchmark & artifact export
+        run: |
+          churnguard evaluate --subscribers 1000 --model compare --output-json artifacts/benchmark.json --save-model artifacts/churn_model.joblib
+          test -f artifacts/benchmark.json
+          test -f artifacts/churn_model.joblib
